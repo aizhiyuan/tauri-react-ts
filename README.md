@@ -1,85 +1,153 @@
 # tauri-react-ts
 
-一个使用 Rust + Tauri + React + TypeScript 的示例桌面应用（示例项目）。
+一个使用 Rust + Tauri + React + TypeScript 的桌面应用示例。当前界面是一个组件工作台，用于展示响应式布局、shadcn/ui 组件封装、状态交互，以及前端调用 Rust command 的 IPC 流程。
 
-## 项目概览
+## 技术栈
 
+- 桌面端：Tauri 2
+- 后端：Rust
 - 前端：React 19 + TypeScript + Vite
-- 后端：Rust（src-tauri）使用 Tauri 框架提供桌面原生壳与 IPC
-- 目的：作为组件示例工作台，展示前端组件、状态管理以及前端调用 Rust 命令（invoke）的示例。
+- 样式：TailwindCSS 4
+- UI 组件：shadcn/ui（Base + Nova preset）
+- 图标：lucide-react
+- 包管理：pnpm
 
 ## 主要特性
 
-- 可复用 UI 组件示例（计数器、任务列表、指标卡）
-- 前端通过 Tauri IPC 调用 Rust 后端命令（示例命令：greet）
-- 使用 Vite 开发与构建流水线
+- 全宽桌面布局：窗口最大化后内容铺满可视宽度，仅保留页面内边距。
+- 响应式组件：桌面多列、窄屏自动折叠，移动端表格切换为卡片式信息行。
+- shadcn/ui 封装：按钮、卡片、表单、标签页、表格、Badge、Alert、Slider、Switch 等组件已接入。
+- 桌面专用组件已安装：Menubar、Context Menu、Dropdown Menu、Dialog、Sheet、Sidebar、Resizable、Scroll Area、Tooltip、Command、Popover。
+- 组件拆分：页面、业务组件、静态数据已拆分，`App.tsx` 只负责挂载工作台页面。
+- IPC 示例：前端通过 `@tauri-apps/api/core` 的 `invoke` 调用 Rust `greet` command。
+- Windows 打包：已配置 `.ico` 图标，支持生成 MSI/NSIS 安装包。
 
-## 快速开始（开发环境）
+## 快速开始
 
-前提：安装 Node.js（>=18）、Rust 工具链（rustup + cargo）、以及 Tauri 所需的本机依赖。
+前提：
 
-在 Windows 上，建议安装：
-- Visual Studio Build Tools（含 C++ 编译工具）
-- WebView2 运行时（若缺失，Tauri 会提示）
+- Node.js
+- pnpm
+- Rust 工具链（rustup + cargo）
+- Windows 推荐安装 Visual Studio Build Tools 和 WebView2 Runtime
 
-1. 克隆仓库：
-   git clone <repo-url>
-2. 安装前端依赖：
-   npm ci
-3. 启动开发模式（前端 + 后端）并打开桌面窗口：
-   npm run tauri:dev
-   （如果在 PowerShell 中遇到脚本策略限制，可用 cmd /c "npm run tauri:dev"）
+安装依赖：
+
+```powershell
+pnpm install
+```
+
+启动前端开发服务器：
+
+```powershell
+pnpm dev
+```
+
+启动 Tauri 开发模式：
+
+```powershell
+pnpm tauri:dev
+```
+
+构建前端：
+
+```powershell
+pnpm build
+```
+
+打包桌面应用：
+
+```powershell
+pnpm tauri:build
+```
 
 ## 常用脚本
 
-- npm run dev       - 仅启动 Vite 开发服务器
-- npm run tauri:dev - 启动 Vite + cargo run（Tauri 开发模式），打开桌面窗口
-- npm run build     - 构建前端（tsc && vite build）
-- npm run tauri:build - 进行打包构建（发布构建）
+- `pnpm dev`：启动 Vite 开发服务器
+- `pnpm preview`：预览前端构建产物
+- `pnpm build`：执行 `tsc && vite build`
+- `pnpm tauri:dev`：启动 Tauri 开发模式
+- `pnpm tauri:build`：发布构建并生成桌面安装包
 
-## 项目结构（重要文件）
+## 项目结构
 
-- src/              - 前端代码（React + TSX）
-  - main.tsx        - 应用入口
-  - App.tsx         - 主页面与示例组件
-  - styles.css      - 全局样式
-- src-tauri/        - Tauri 后端（Rust）
-  - src/lib.rs      - 后端命令定义与 run 函数
-  - src/main.rs     - 可执行入口（调用库 run）
-  - build.rs        - Tauri 构建脚本
-- package.json      - npm 脚本与依赖
-- tauri.conf.json   - Tauri 配置（若存在）
+```text
+src/
+  App.tsx                         # 应用入口，只挂载 WorkbenchPage
+  main.tsx                        # React 根节点挂载
+  styles.css                      # TailwindCSS 与 shadcn 主题入口
+  data/
+    workbench.ts                  # 工作台静态数据与类型
+  components/
+    ui/                           # shadcn/ui 生成组件
+    workbench/                    # 当前页面的业务组件封装
+      workbench-page.tsx
+      hero-section.tsx
+      metric-card.tsx
+      layout-showcase.tsx
+      button-showcase.tsx
+      form-showcase.tsx
+      counter-panel.tsx
+      task-panel.tsx
+      tabs-panel.tsx
+      status-panel.tsx
+      data-table-panel.tsx
+      rust-command-panel.tsx
+src-tauri/
+  src/
+    lib.rs                        # Rust command 与 Tauri run 函数
+    main.rs                       # 可执行入口
+  icons/
+    icon.ico                      # Windows 打包图标
+  tauri.conf.json                 # Tauri 配置
+components.json                   # shadcn/ui 配置
+vite.config.ts                    # Vite、Tailwind、@ alias 配置
+```
 
-## IPC 示例（前端 -> 后端）
+## shadcn/ui
 
-前端使用：
-  import { invoke } from "@tauri-apps/api/core";
-  const result = await invoke<string>("greet", { name: "Tauri" });
+当前已安装的基础组件包括：
 
-后端（Rust）定义命令：
-  #[tauri::command]
-  fn greet(name: &str) -> String { ... }
+`alert`, `badge`, `button`, `card`, `checkbox`, `input`, `label`, `progress`, `select`, `separator`, `slider`, `switch`, `table`, `tabs`, `textarea`, `tooltip`
 
-并在 Builder 中注册：
-  .invoke_handler(tauri::generate_handler![greet])
+当前已安装的桌面常用组件包括：
 
-## 调试与日志
+`command`, `context-menu`, `dialog`, `dropdown-menu`, `input-group`, `menubar`, `popover`, `resizable`, `scroll-area`, `sheet`, `sidebar`, `skeleton`
 
-- 开发期间使用 `npm run tauri:dev`，Vite 提供前端热更新，cargo 编译并运行 Rust 后端。
-- 若在 PowerShell 遇到 `禁止运行脚本` 的错误，使用 cmd 或调整 ExecutionPolicy（注意安全）；示例命令：
-  cmd /c "npm run tauri:dev"
+继续添加组件：
 
-## 打包与发布
+```powershell
+npm exec --yes shadcn@latest -- add <component-name> --yes
+```
 
-- 运行 `npm run tauri:build` 将生成平台相应的可分发包（Windows：MSI/EXE、macOS：DMG 等，取决于 tauri 配置和平台）。
-- 打包前确保 `npm run build` 成功并且 tauri.conf.json 设置正确。
+## IPC 示例
 
-## 贡献指南
+前端：
 
-1. Fork 并创建 feature 分支
-2. 提交清晰的 commit，push 到远程后发起 PR
-3. 在 PR 描述中说明变更、相关测试和复现步骤
+```ts
+import { invoke } from "@tauri-apps/api/core"
+
+const result = await invoke<string>("greet", { name: "Tauri" })
+```
+
+后端：
+
+```rust
+#[tauri::command]
+fn greet(name: &str) -> String {
+    format!("Hello, {}! You've been greeted from Rust!", name)
+}
+```
+
+## 构建验证
+
+当前已验证：
+
+- `pnpm build` 通过
+- 桌面宽度无横向溢出
+- 手机宽度无横向溢出
+- 最大化后根页面宽度铺满窗口
 
 ## 许可证
 
-该仓库没有附带明确许可证。若要发布，请在根目录添加 LICENSE 文件。
+本项目使用 MIT License，详见 [LICENSE](LICENSE)。
